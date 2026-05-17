@@ -117,44 +117,41 @@ class QwenCaptioner:
         image: Image.Image,
         rag_examples: list[dict] | None,
     ) -> list[dict]:
-        """Собирает чат-историю для Qwen с few-shot RAG-контекстом."""
-        messages = []
+        """Собирает чат-историю для Qwen с few-shot RAG-контекстом.
 
-        # System-промпт
-        messages.append({
-            "role": "system",
-            "content": [{
-                "type": "text",
-                "text": (
-                    "Вы — система автоматической аннотации изображений. "
-                    "Отвечайте только на русском языке, кратко и точно."
-                ),
-            }],
-        })
+        RAG-контекст передаётся как текст в system-промпте, а не как отдельные
+        изображения — это экономит VRAM и не меняет суть метода: поиск соседей
+        всё равно идёт по CLIP-эмбеддингам изображений.
+        """
+        system_text = (
+            "Вы — система автоматической аннотации изображений. "
+            "Отвечайте только на русском языке, кратко и точно."
+        )
 
-        # RAG few-shot
         if rag_examples:
-            for ex in rag_examples[:3]:
-                messages.append({
-                    "role": "user",
-                    "content": [
-                        {"type": "image", "image": ex["image_path"]},
-                        {"type": "text", "text": "Опишите изображение."},
-                    ],
-                })
-                messages.append({
-                    "role": "assistant",
-                    "content": [{"type": "text", "text": ex["caption"]}],
-                })
+            examples_text = "\n".join(
+                f"{i + 1}. {ex['caption']}"
+                for i, ex in enumerate(rag_examples[:3])
+            )
+            system_text += (
+                "\n\nПримеры описаний похожих изображений из базы знаний:\n"
+                + examples_text
+                + "\n\nИспользуйте эти примеры как ориентир стиля и уровня детализации."
+            )
 
-        # Целевое изображение
-        messages.append({
-            "role": "user",
-            "content": [
-                {"type": "image", "image": image},
-                {"type": "text", "text": settings.caption_prompt_ru},
-            ],
-        })
+        messages = [
+            {
+                "role": "system",
+                "content": [{"type": "text", "text": system_text}],
+            },
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image", "image": image},
+                    {"type": "text", "text": settings.caption_prompt_ru},
+                ],
+            },
+        ]
         return messages
 
     def generate(

@@ -36,11 +36,11 @@ export function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-muted/20 p-4">
       <div className="w-full max-w-sm">
         {/* Лого */}
-        <div className="mb-8 flex flex-col items-center gap-2">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-primary">
-            <ImageIcon className="size-6 text-primary-foreground" />
+        <div className="mb-8 flex flex-col items-center gap-3">
+          <div className="flex size-11 items-center justify-center rounded-lg bg-primary shadow-sm">
+            <ImageIcon className="size-5 text-primary-foreground" />
           </div>
-          <h1 className="font-heading text-xl font-semibold">ImageAnnotator</h1>
+          <h1 className="font-heading text-xl font-semibold tracking-tight">ImageAnnotator</h1>
         </div>
 
         <Card>

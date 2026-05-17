@@ -8,10 +8,13 @@ import {
   BrainIcon,
   FileTextIcon,
   ArrowRightIcon,
+  LayoutDashboardIcon,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { buttonVariants } from "@/components/ui/button"
+import { useAuthStore } from "@/store/auth"
+import { cn } from "@/lib/utils"
 
 const steps = [
   {
@@ -62,56 +65,99 @@ const features = [
 ]
 
 export function LandingPage() {
+  const { accessToken } = useAuthStore()
+  const isLoggedIn = !!accessToken
+
   return (
     <div className="min-h-screen bg-background">
       {/* Навигация */}
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-          <div className="flex items-center gap-2">
-            <ImageIcon className="size-5 text-primary" />
-            <span className="font-heading font-semibold">ImageAnnotator</span>
+      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-7 items-center justify-center rounded bg-primary">
+              <ImageIcon className="size-4 text-primary-foreground" />
+            </div>
+            <span className="font-heading font-semibold tracking-tight">ImageAnnotator</span>
           </div>
+
           <div className="flex items-center gap-2">
-            <Link to="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-              Войти
-            </Link>
-            <Link to="/register" className={buttonVariants({ size: "sm" })}>
-              Зарегистрироваться
-            </Link>
+            {isLoggedIn ? (
+              <Link
+                to="/annotate"
+                className={cn(buttonVariants({ size: "sm" }), "cursor-pointer")}
+              >
+                <LayoutDashboardIcon className="size-3.5" />
+                Открыть приложение
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "cursor-pointer")}
+                >
+                  Войти
+                </Link>
+                <Link
+                  to="/register"
+                  className={cn(buttonVariants({ size: "sm" }), "cursor-pointer")}
+                >
+                  Зарегистрироваться
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
 
       {/* Hero */}
-      <section className="mx-auto max-w-5xl px-6 py-20 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground mb-6">
+      <section className="mx-auto max-w-5xl px-4 py-16 text-center sm:px-6 sm:py-24">
+        <div className="mb-6 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
           <ZapIcon className="size-3" />
           Работает локально — без внешних API
         </div>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-5xl">
           Семантическая аннотация
-          <br />
-          изображений на&nbsp;русском
+          <br className="hidden sm:block" />
+          <span className="sm:hidden"> </span>изображений на&nbsp;русском
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-base text-muted-foreground leading-relaxed">
           Загрузите изображение — получите текстовое описание, теги с confidence-скорами
           и метрику качества. Всё работает локально, без облачных зависимостей.
         </p>
+
         <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-          <Link to="/annotate" className={buttonVariants({ size: "lg" })}>
-            Попробовать
-            <ArrowRightIcon className="size-4" />
-          </Link>
-          <Link to="/register" className={buttonVariants({ variant: "outline", size: "lg" })}>
-            Зарегистрироваться
-          </Link>
+          {isLoggedIn ? (
+            <Link
+              to="/annotate"
+              className={cn(buttonVariants({ size: "lg" }), "cursor-pointer")}
+            >
+              Перейти к аннотации
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/annotate"
+                className={cn(buttonVariants({ size: "lg" }), "cursor-pointer")}
+              >
+                Попробовать
+                <ArrowRightIcon className="size-4" />
+              </Link>
+              <Link
+                to="/register"
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "cursor-pointer")}
+              >
+                Зарегистрироваться
+              </Link>
+            </>
+          )}
         </div>
       </section>
 
       <Separator />
 
       {/* Как это работает */}
-      <section className="mx-auto max-w-5xl px-6 py-16">
+      <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="mb-10 text-center">
           <h2 className="font-heading text-2xl font-semibold">Как это работает</h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -141,7 +187,7 @@ export function LandingPage() {
       <Separator />
 
       {/* Возможности */}
-      <section className="mx-auto max-w-5xl px-6 py-16">
+      <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="mb-10 text-center">
           <h2 className="font-heading text-2xl font-semibold">Возможности</h2>
           <p className="mt-2 text-sm text-muted-foreground">

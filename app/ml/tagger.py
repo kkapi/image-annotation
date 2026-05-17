@@ -197,8 +197,8 @@ class HybridTagger:
         tensor = transform(image.convert("RGB")).unsqueeze(0).to(self.device)
 
         with torch.inference_mode():
-            # inference_ram возвращает строку вида "dog | cat | tree"
-            raw: str = self._ram_inference(tensor, self.ram_model)
+            # inference_ram возвращает (english_tags, chinese_tags)
+            raw, _ = self._ram_inference(tensor, self.ram_model)
 
         tags: list[Tag] = []
         for en_tag in (t.strip() for t in raw.split("|") if t.strip()):

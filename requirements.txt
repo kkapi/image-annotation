@@ -53,6 +53,7 @@ imagehash==4.3.1                 # перцептивный хэш для дед
 nltk==3.9.1                      # BLEU, METEOR
 pycocoevalcap==1.2               # CIDEr (через pycocotools)
 sacrebleu==2.4.3
+sacremoses==0.1.1                # токенизатор для Helsinki-NLP/opus-mt-en-ru
 scikit-learn==1.5.2              # F1 для тегов
 
 # ---------- Эксперименты (глава 4) ----------

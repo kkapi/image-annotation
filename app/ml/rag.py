@@ -143,6 +143,10 @@ class ChromaRag:
         )
         return doc_id
 
+    # Максимальное cosine distance для включения в few-shot контекст.
+    # ChromaDB возвращает значения в [0, 2]; 0.5 ≈ cosine similarity > 0.75.
+    RAG_MAX_DISTANCE = 0.5
+
     def retrieve_neighbours(
         self, image: Image.Image, top_k: int = 3
     ) -> list[dict]:
@@ -153,16 +157,21 @@ class ChromaRag:
             query_embeddings=[emb],
             n_results=top_k,
         )
-        # Перепакуем в удобный список словарей
         examples = []
         for i in range(len(result["ids"][0])):
+            distance = result["distances"][0][i]
+            if distance > self.RAG_MAX_DISTANCE:
+                logger.debug(
+                    f"RAG: сосед {i+1} отброшен (distance={distance:.3f} > {self.RAG_MAX_DISTANCE})"
+                )
+                continue
             meta = result["metadatas"][0][i]
             examples.append({
                 "id": result["ids"][0][i],
                 "image_path": meta["image_path"],
                 "caption": meta["caption"],
                 "tags": meta.get("tags", "").split(", "),
-                "distance": result["distances"][0][i],
+                "distance": distance,
             })
         return examples
 

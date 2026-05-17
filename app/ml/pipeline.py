@@ -82,7 +82,14 @@ class AnnotationPipeline:
                 rag_examples = self.rag.retrieve_neighbours(
                     image, top_k=settings.rag_top_k
                 )
-                logger.debug(f"RAG нашёл {len(rag_examples)} соседей")
+                if rag_examples:
+                    for i, ex in enumerate(rag_examples):
+                        logger.debug(
+                            f"RAG сосед {i+1}/{len(rag_examples)} "
+                            f"(distance={ex['distance']:.3f}): {ex['caption']}"
+                        )
+                else:
+                    logger.debug("RAG: соседей не найдено (индекс пуст или все за порогом)")
             except Exception as e:
                 logger.warning(f"RAG retrieval упал: {e}; продолжаем без него")
 
@@ -104,7 +111,7 @@ class AnnotationPipeline:
         result = AnnotationResult(
             caption_ru=caption_result.text_ru,
             caption_en=caption_result.text_en,
-            tags=consistency.tags_kept,
+            tags=consistency.tags_kept[:5],
             consistency_score=consistency.score,
             rag_used=caption_result.rag_used,
             rag_neighbours=caption_result.rag_neighbour_ids,

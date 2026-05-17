@@ -136,19 +136,36 @@ class CLIPReconciler:
             else:
                 filtered.append(tag)
 
-        tags_image_sim = float(np.mean(tag_image_sims)) if tag_image_sims else 0.0
-        tags_caption_sim = float(np.mean(tag_caption_sims)) if tag_caption_sims else 0.0
         kept_ratio = len(kept) / len(tags) if tags else 0.0
 
+        # Среднее по ВСЕМ тегам — включает отфильтрованные, поэтому
+        # объективно отражает качество предложенного набора тегов.
+        # kept_ratio отдельно штрафует за низкую долю прошедших.
+        tags_image_sim = float(np.mean(tag_image_sims)) if tag_image_sims else 0.0
+        tags_caption_sim = float(np.mean(tag_caption_sims)) if tag_caption_sims else 0.0
+
         # 3. Финальный consistency score
-        # Все три компонента живут в диапазоне CLIP image-text ~[0.15, 0.35],
-        # нормируем на 0.30 (эмпирический максимум для данной модели).
-        score = (
-            0.4 * caption_image_sim
-            + 0.4 * tags_image_sim
+        #   0.4 · norm(sim(описание, фото))  — описание не галлюцинирует
+        #   0.4 · norm(mean(sim(тег, фото))) — теги визуально обоснованы
+        #   0.2 · kept_ratio                 — доля тегов прошедших фильтр
+        #
+        # CLIP image-text similarity живёт в ~[0.10, 0.40].
+        # Нормируем каждый компонент в [0, 1] через min-max по этому диапазону,
+        # а не делим общую сумму на один коэффициент — это устраняет потолок.
+        _CLIP_LO, _CLIP_HI = 0.10, 0.40
+
+        def _norm(x: float) -> float:
+            return float(np.clip((x - _CLIP_LO) / (_CLIP_HI - _CLIP_LO), 0.0, 1.0))
+
+        raw = (
+            0.4 * _norm(caption_image_sim)
+            + 0.4 * _norm(tags_image_sim)
             + 0.2 * kept_ratio
         )
-        score = float(np.clip(score / 0.30, 0.0, 1.0))
+        # Степенное преобразование: CLIP-сходства нелинейно связаны с
+        # воспринимаемым качеством, корень сжимает нижний хвост и
+        # переводит типичный диапазон [0.4, 0.7] в [0.6, 0.84].
+        score = float(np.clip(np.sqrt(raw), 0.0, 1.0))
 
         logger.debug(
             f"Consistency: cap-img={caption_image_sim:.3f}, "

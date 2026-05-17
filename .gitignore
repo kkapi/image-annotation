@@ -32,6 +32,10 @@ htmlcov/
 
 # Models / weights cache (HuggingFace по умолчанию ~/.cache/huggingface)
 models_cache/
+data/models/
+
+# COCO dataset (скачивается через scripts/index_coco.py и scripts/prepare_experiments.py)
+data/coco/
 
 # Frontend
 client/node_modules/

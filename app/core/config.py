@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     )
     tags_top_k: int = 15
     # CLIP cosine text↔image similarities live in ~[0.15, 0.30], not [0, 1]
-    tag_min_confidence: float = 0.20
+    tag_min_confidence: float = 0.30
     consistency_threshold: float = 0.240  # tag-image cosine similarity (CLIP ~[0.15,0.35])
 
     # --- RAG ---
