@@ -30,6 +30,7 @@ class AnnotationResponse(BaseModel):
     inference_time_ms: int
     pipeline_version: str
     created_at: datetime
+    image_url: str | None = None
 
 
 class AnnotationListResponse(BaseModel):
@@ -78,9 +79,31 @@ class ApiKeyResponse(BaseModel):
     id: int
     name: str
     key: str | None = None  # выдаётся ОДИН РАЗ при создании
+    key_prefix: str = "ak_"
     created_at: datetime
     last_used_at: datetime | None = None
     is_active: bool
+
+
+# ---------------------------------------------------------------------------
+# Использование / статистика
+# ---------------------------------------------------------------------------
+
+class DailyStatSchema(BaseModel):
+    day: str
+    count: int
+    avg_score: float
+
+
+class UsageResponse(BaseModel):
+    daily_limit: int
+    daily_used: int
+    daily_remaining: int
+    total_annotations: int
+    week_annotations: int
+    avg_consistency_score: float
+    avg_inference_time_ms: int
+    daily_stats: list[DailyStatSchema]
 
 
 # ---------------------------------------------------------------------------

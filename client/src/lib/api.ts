@@ -1,8 +1,10 @@
 import axios from "axios"
 import { useAuthStore } from "@/store/auth"
 
+export const API_BASE_URL = "http://localhost:8000"
+
 export const api = axios.create({
-  baseURL: "http://localhost:8000",
+  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },
@@ -87,6 +89,7 @@ export interface AnnotationResponse {
   inference_time_ms: number
   pipeline_version: string
   created_at: string
+  image_url: string | null
 }
 
 export interface HealthResponse {
@@ -120,6 +123,68 @@ export const annotationApi = {
       headers: { "Content-Type": "multipart/form-data" },
     })
   },
+}
+
+export interface AnnotationListResponse {
+  items: AnnotationResponse[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export const historyApi = {
+  list: (params: { limit?: number; offset?: number } = {}) =>
+    api.get<AnnotationListResponse>("/api/v1/annotations", { params }),
+  get: (id: number) => api.get<AnnotationResponse>(`/api/v1/annotations/${id}`),
+  export: async (format: "csv" | "json") => {
+    const response = await api.get("/api/v1/annotations/export", {
+      params: { format },
+      responseType: "blob",
+    })
+    const url = URL.createObjectURL(response.data)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `annotations.${format}`
+    a.click()
+    URL.revokeObjectURL(url)
+  },
+}
+
+export interface ApiKeyResponse {
+  id: number
+  name: string
+  key: string | null
+  key_prefix: string
+  created_at: string
+  last_used_at: string | null
+  is_active: boolean
+}
+
+export const keysApi = {
+  list: () => api.get<ApiKeyResponse[]>("/api/v1/keys"),
+  create: (name: string) => api.post<ApiKeyResponse>("/api/v1/keys", { name }),
+  delete: (id: number) => api.delete(`/api/v1/keys/${id}`),
+}
+
+export interface DailyStat {
+  day: string
+  count: number
+  avg_score: number
+}
+
+export interface UsageResponse {
+  daily_limit: number
+  daily_used: number
+  daily_remaining: number
+  total_annotations: number
+  week_annotations: number
+  avg_consistency_score: number
+  avg_inference_time_ms: number
+  daily_stats: DailyStat[]
+}
+
+export const usageApi = {
+  get: () => api.get<UsageResponse>("/api/v1/usage"),
 }
 
 export const healthApi = {

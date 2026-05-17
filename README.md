@@ -145,3 +145,13 @@ USE_MOCK_ML=1 pytest tests/ -v
 * [ ] Подключить JWT auth и middleware с rate-limiting
 * [ ] Заполнить ChromaDB эталонными примерами из COCO subset
 * [ ] Docker Compose
+
+rm data/annotations.db
+
+source .venv/bin/activate
+
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+cd client
+
+npm run dev

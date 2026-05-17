@@ -15,8 +15,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
-from app.api import annotate, auth, health
+from app.api import annotate, auth, health, history, keys, usage
 from app.core.config import settings
 from app.core.logging import logger, setup_logging
 from app.db.session import init_db
@@ -55,6 +56,12 @@ app.add_middleware(
 app.include_router(health.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(annotate.router, prefix=settings.api_prefix)
+app.include_router(history.router, prefix=settings.api_prefix)
+app.include_router(keys.router, prefix=settings.api_prefix)
+app.include_router(usage.router, prefix=settings.api_prefix)
+
+settings.uploads_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(settings.uploads_dir)), name="uploads")
 
 
 @app.get("/", include_in_schema=False)

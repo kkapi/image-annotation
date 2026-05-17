@@ -26,6 +26,8 @@ from app.ml.pipeline import get_pipeline
 from app.schemas.api import AnnotationResponse, TagSchema
 from app.services.annotations import save_annotation
 from app.services.auth import decode_token, get_user_by_id
+from app.services.keys import validate_api_key
+from app.services.usage import count_today_usage, log_usage
 
 router = APIRouter(prefix="/annotate", tags=["annotation"])
 
@@ -36,12 +38,12 @@ async def _optional_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer),
     session: AsyncSession = Depends(get_session),
 ) -> Optional[User]:
-    """Возвращает пользователя если передан валидный Bearer-токен, иначе None."""
+    """Возвращает пользователя из JWT или API-ключа, иначе None."""
     if not credentials:
         return None
     token = credentials.credentials
     if token.startswith("ak_"):
-        return None
+        return await validate_api_key(session, token)
     try:
         user_id = decode_token(token, expected_type="access")
         return await get_user_by_id(session, user_id)
@@ -103,6 +105,20 @@ async def annotate_image(
     user_id = current_user.id if current_user else None
     logger.info(f"Получено изображение {path.name}, user_id={user_id}, хэш={file_hash[:16]}")
 
+    # Проверка квоты для авторизованных пользователей
+    if current_user:
+        limit = (
+            settings.pro_tier_daily_limit
+            if current_user.tier == "pro"
+            else settings.free_tier_daily_limit
+        )
+        used_today = await count_today_usage(session, current_user.id)
+        if used_today >= limit:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                f"Превышен дневной лимит: {limit} запросов. Попробуйте завтра.",
+            )
+
     pipeline = get_pipeline()
     try:
         result = pipeline.run(path)
@@ -120,6 +136,9 @@ async def annotate_image(
         )
 
     record = await save_annotation(session, result, path, file_hash, user_id=user_id)
+
+    if current_user:
+        await log_usage(session, current_user.id, "/annotate", 200)
 
     return AnnotationResponse(
         id=record.id,

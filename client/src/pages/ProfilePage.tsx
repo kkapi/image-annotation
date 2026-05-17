@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import { UserIcon, CalendarIcon, StarIcon } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -5,6 +6,7 @@ import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { useAuthStore } from "@/store/auth"
+import { usageApi } from "@/lib/api"
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("ru-RU", {
@@ -17,12 +19,16 @@ function formatDate(iso: string): string {
 export function ProfilePage() {
   const { user } = useAuthStore()
 
+  const { data: usage } = useQuery({
+    queryKey: ["usage"],
+    queryFn: () => usageApi.get().then((r) => r.data),
+  })
+
   const userInitial = user?.email?.charAt(0).toUpperCase() ?? "U"
   const joinDate = user?.created_at ? formatDate(user.created_at) : "—"
 
-  // Mock-данные использования
-  const usageToday = 12
-  const usageLimit = user?.tier === "pro" ? null : 50
+  const usageToday = usage?.daily_used ?? 0
+  const usageLimit = user?.tier === "pro" ? null : (usage?.daily_limit ?? 100)
   const usagePercent = usageLimit ? Math.round((usageToday / usageLimit) * 100) : 0
 
   return (
@@ -133,15 +139,17 @@ export function ProfilePage() {
             <div className="space-y-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Всего аннотаций</span>
-                <span className="font-medium">45</span>
+                <span className="font-medium">{usage?.total_annotations ?? "—"}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">За последние 7 дней</span>
-                <span className="font-medium">11</span>
+                <span className="font-medium">{usage?.week_annotations ?? "—"}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Средний score</span>
-                <span className="font-medium">0.76</span>
+                <span className="font-medium">
+                  {usage ? usage.avg_consistency_score.toFixed(2) : "—"}
+                </span>
               </div>
             </div>
 
