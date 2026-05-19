@@ -30,6 +30,7 @@ class AnnotationResponse(BaseModel):
     inference_time_ms: int
     pipeline_version: str
     created_at: datetime
+    cached: bool = False
     image_url: str | None = None
 
 

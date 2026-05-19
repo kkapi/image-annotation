@@ -5,7 +5,7 @@ SQLite + SQLAlchemy 2.0 с async-поддержкой.
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import String, Integer, Float, DateTime, ForeignKey, Text, JSON
+from sqlalchemy import String, Integer, Float, ForeignKey, Text, JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -69,15 +69,3 @@ class Annotation(Base):
     user: Mapped["User"] = relationship(back_populates="annotations")
 
 
-class UsageLog(Base):
-    """Учёт использования для тарификации и rate-limiting."""
-    __tablename__ = "usage_logs"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    api_key_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("api_keys.id"), default=None
-    )
-    endpoint: Mapped[str] = mapped_column(String(128))
-    status_code: Mapped[int] = mapped_column(Integer)
-    timestamp: Mapped[datetime] = mapped_column(default=datetime.utcnow, index=True)

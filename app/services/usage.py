@@ -1,4 +1,4 @@
-"""Сервис логирования использования и статистики."""
+"""Сервис статистики использования."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta
@@ -6,36 +6,15 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Annotation, UsageLog
-
-
-async def log_usage(
-    session: AsyncSession,
-    user_id: int,
-    endpoint: str,
-    status_code: int,
-    api_key_id: int | None = None,
-) -> None:
-    log = UsageLog(
-        user_id=user_id,
-        api_key_id=api_key_id,
-        endpoint=endpoint,
-        status_code=status_code,
-    )
-    session.add(log)
-    await session.commit()
+from app.db.models import Annotation
 
 
 async def count_today_usage(session: AsyncSession, user_id: int) -> int:
     today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
     result = await session.execute(
         select(func.count())
-        .select_from(UsageLog)
-        .where(
-            UsageLog.user_id == user_id,
-            UsageLog.timestamp >= today,
-            UsageLog.status_code < 400,
-        )
+        .select_from(Annotation)
+        .where(Annotation.user_id == user_id, Annotation.created_at >= today)
     )
     return result.scalar() or 0
 

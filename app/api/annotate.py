@@ -13,21 +13,22 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from PIL import Image, UnidentifiedImageError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.logging import logger
-from app.db.models import User
+from app.db.models import Annotation, User
 from app.db.session import get_session
 from app.ml.pipeline import get_pipeline
 from app.schemas.api import AnnotationResponse, TagSchema
 from app.services.annotations import save_annotation
 from app.services.auth import decode_token, get_user_by_id
 from app.services.keys import validate_api_key
-from app.services.usage import count_today_usage, log_usage
+from app.services.usage import count_today_usage
 
 router = APIRouter(prefix="/annotate", tags=["annotation"])
 
@@ -97,6 +98,7 @@ def _validate_and_save(file: UploadFile, content: bytes) -> tuple[Path, str]:
 )
 async def annotate_image(
     file: UploadFile = File(...),
+    force: bool = Query(True, description="Пересчитать даже если изображение уже есть в кэше"),
     current_user: Optional[User] = Depends(_optional_user),
     session: AsyncSession = Depends(get_session),
 ) -> AnnotationResponse:
@@ -119,6 +121,29 @@ async def annotate_image(
                 f"Превышен дневной лимит: {limit} запросов. Попробуйте завтра.",
             )
 
+    # Поиск кэшированного результата по хэшу изображения
+    if not force:
+        cached_result = await session.execute(
+            select(Annotation).where(
+                Annotation.image_hash == file_hash,
+                Annotation.user_id == user_id,
+            )
+        )
+        cached = cached_result.scalar_one_or_none()
+        if cached is not None:
+            logger.info(f"Кэш-хит: annotation_id={cached.id}, хэш={file_hash[:16]}")
+            return AnnotationResponse(
+                id=cached.id,
+                caption_ru=cached.caption_ru,
+                tags=[TagSchema(**t) for t in cached.tags],
+                consistency_score=cached.consistency_score,
+                rag_used=cached.rag_used,
+                inference_time_ms=cached.inference_time_ms,
+                pipeline_version=cached.pipeline_version,
+                created_at=cached.created_at,
+                cached=True,
+            )
+
     pipeline = get_pipeline()
     try:
         result = pipeline.run(path)
@@ -137,9 +162,6 @@ async def annotate_image(
 
     record = await save_annotation(session, result, path, file_hash, user_id=user_id)
 
-    if current_user:
-        await log_usage(session, current_user.id, "/annotate", 200)
-
     return AnnotationResponse(
         id=record.id,
         caption_ru=result.caption_ru,
@@ -152,4 +174,5 @@ async def annotate_image(
         inference_time_ms=result.inference_time_ms,
         pipeline_version=result.pipeline_version,
         created_at=record.created_at,
+        cached=False,
     )
